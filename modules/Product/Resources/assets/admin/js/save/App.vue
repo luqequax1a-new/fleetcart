@@ -192,8 +192,14 @@ const methodAction = computed(() => (form.id ? "PUT" : "POST"));
 
 if (FleetCart.data["product"]) {
     Object.assign(form, prepareFormData(FleetCart.data["product"]));
-    if (!form.original_slug && form.slug) {
-        form.original_slug = form.slug;
+    const isDuplicated = !!(window.FleetCart && window.FleetCart.flags && window.FleetCart.flags.duplicated);
+    if (!isDuplicated) {
+        if (!form.original_slug && form.slug) {
+            form.original_slug = form.slug;
+        }
+    } else {
+        form.original_slug = null;
+        form.redirect_on_slug_change = false;
     }
 }
 

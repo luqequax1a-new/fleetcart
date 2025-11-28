@@ -42,6 +42,51 @@
         }
     }
 
+    .user-review {
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 12px;
+
+        .user-review-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--color-primary-lite);
+            color: var(--color-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: var(--font-bold);
+        }
+
+        .user-review-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            .product-rating {
+                margin: 0;
+            }
+
+            .user-rating-value {
+                font-size: 13px;
+                color: var(--color-gray);
+            }
+        }
+
+        .reviewer-message {
+            margin-top: 8px;
+            color: var(--color-gray);
+        }
+    }
+
     .availability {
         margin-bottom: 14px;
 

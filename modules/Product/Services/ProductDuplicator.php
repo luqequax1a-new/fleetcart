@@ -16,8 +16,12 @@ class ProductDuplicator
             $product->loadMissing(['categories', 'tags', 'translations']);
 
             $copy = $product->replicate();
+            // Keep unit from original
+            // $copy->sale_unit_id remains as replicated
 
-            $copy->slug = $this->generateUniqueSlug($product->slug);
+            // Generate slug from 'Copy {product name}' for first duplication, unique if needed
+            $baseNameForCopy = 'Copy ' . (string) ($product->name ?? $product->slug);
+            $copy->slug = $this->generateUniqueSlugFromName($baseNameForCopy);
             $copy->sku = $this->generateNewSku($product->sku);
             $copy->is_active = false;
             $copy->viewed = 0;
@@ -32,10 +36,11 @@ class ProductDuplicator
                 $t = $translation->replicate();
                 $t->product_id = $copy->id;
                 if (Schema::hasColumn('product_translations', 'slug')) {
-                    $base = $translation->slug ?? Str::slug($translation->name);
-                    $t->slug = $this->generateUniqueTranslationSlug($base);
+                    $base = Str::slug('Copy ' . ($translation->name ?? $translation->slug ?? ''));
+                    $t->slug = $this->generateUniqueTranslationSlugFromName($base);
                 }
                 if (Schema::hasColumn('product_translations', 'name')) {
+                    // Prefix name with 'Copy '
                     $t->name = 'Copy ' . (string) $translation->name;
                 }
                 $t->save();
@@ -67,10 +72,14 @@ class ProductDuplicator
         return $candidate;
     }
 
-    public function generateUniqueSlug(string $baseSlug): string
+    public function generateUniqueSlugFromName(string $baseName): string
     {
-        $candidate = $baseSlug . '-copy';
-        $i = 1;
+        $base = Str::slug(trim($baseName));
+        if ($base === '') {
+            $base = 'product';
+        }
+        $candidate = $base;
+        $i = 2;
 
         $exists = function ($slug) {
             if (Product::query()->where('slug', $slug)->exists()) {
@@ -85,20 +94,21 @@ class ProductDuplicator
         };
 
         while ($exists($candidate)) {
-            $candidate = $baseSlug . '-copy-' . $i;
+            $candidate = $base . '-' . $i;
             $i++;
         }
 
         return $candidate;
     }
 
-    public function generateUniqueTranslationSlug(string $baseSlug): string
+    public function generateUniqueTranslationSlugFromName(string $baseSlugFromName): string
     {
-        $candidate = $baseSlug . '-copy';
-        $i = 1;
+        $base = trim($baseSlugFromName) !== '' ? $baseSlugFromName : 'product';
+        $candidate = $base;
+        $i = 2;
 
         while (DB::table('product_translations')->where('slug', $candidate)->exists()) {
-            $candidate = $baseSlug . '-copy-' . $i;
+            $candidate = $base . '-' . $i;
             $i++;
         }
 

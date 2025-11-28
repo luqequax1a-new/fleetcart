@@ -187,7 +187,8 @@ trait ModelAccessors
     public function getRatingPercentAttribute()
     {
         if ($this->relationLoaded('reviews')) {
-            return ($this->reviews->avg->rating / 5) * 100;
+            $avg = (float) ($this->reviews->avg('rating') ?? 0);
+            return ($avg / 5) * 100;
         }
     }
 }

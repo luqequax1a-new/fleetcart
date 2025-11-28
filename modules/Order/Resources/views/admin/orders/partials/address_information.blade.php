@@ -17,9 +17,11 @@
                         <br>
                     @endif
 
-                    {{ $order->billing_city }}, {!! $order->billing_state_name !!} {{ $order->billing_zip }}
+                    {{ $order->billing_city }}, {!! $order->billing_state_name !!}
                     <br>
                     {{ $order->billing_country_name }}
+                    <br>
+                    {{ trans('order::orders.customer_phone') }}: {{ $order->billing_phone ?? $order->customer_phone }}
                 </span>
             </div>
         </div>
@@ -39,9 +41,11 @@
                         <br>
                     @endif
 
-                    {{ $order->shipping_city }}, {!! $order->shipping_state_name !!} {{ $order->shipping_zip }}
+                    {{ $order->shipping_city }}, {!! $order->shipping_state_name !!}
                     <br>
                     {{ $order->shipping_country_name }}
+                    <br>
+                    {{ trans('order::orders.customer_phone') }}: {{ $order->shipping_phone ?? $order->customer_phone }}
                 </span>
             </div>
         </div>

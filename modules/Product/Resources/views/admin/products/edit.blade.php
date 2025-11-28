@@ -34,12 +34,14 @@
 @include('product::admin.products.partials.shortcuts')
 @include('product::admin.products.partials.scripts')
 
-@push('globals')
+    @push('globals')
     <script>
         FleetCart.data['product'] = {!! $product_resource !!};
         FleetCart.data['up-sell-products'] = @json($product->upSellProducts ?? []);
         FleetCart.data['cross-sell-products'] = @json($product->crossSellProducts ?? []);
         FleetCart.data['related-products'] = @json($product->relatedProducts ?? []);
+        FleetCart.flags = FleetCart.flags || {};
+        FleetCart.flags['duplicated'] = {{ session()->has('duplicated') ? 'true' : 'false' }};
     </script>
 
     @vite([

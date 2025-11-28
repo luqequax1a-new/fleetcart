@@ -86,13 +86,9 @@
 
                                 @if (setting('reviews_enabled'))
                                     <li class="nav-item" role="presentation">
-                                        <a
-                                            href="#reviews"
-                                            data-bs-toggle="tab"
-                                            class="nav-link"
-                                            x-text="trans('storefront::product.reviews', { count: totalReviews })"
-                                        >
-                                            {{ trans('storefront::product.reviews', ['count' => $product->reviews->count() ]) }}
+                                        <a href="#reviews" data-bs-toggle="tab" class="nav-link">
+                                            <span x-text="trans('storefront::product.reviews')"></span>
+                                            <span class="reviews-badge" x-text="totalReviews"></span>
                                         </a>
                                     </li>
                                 @endif

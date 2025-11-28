@@ -12,7 +12,7 @@ return [
     */
     'name' => env('APP_NAME', 'FleetCart'),
 
-    'installed' => env('APP_INSTALLED', false),
+    'installed' => env('APP_INSTALLED', true),
 
     /*
    |--------------------------------------------------------------------------

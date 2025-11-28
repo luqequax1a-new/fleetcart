@@ -43,15 +43,32 @@ Alpine.data(
             this.$watch("form.state", (newState) => {
                 if (this.form.country === "TR" && this.provincesTR) {
                     const provinceName = this.states[newState];
-                    const province = this.provincesTR.find(
-                        (p) => p.name.toUpperCase() === provinceName.toUpperCase()
-                    );
-                    this.districts = province
-                        ? province.districts.map((d) => d.name)
-                        : [];
-                    this.form.city = "";
+                    const normalize = (s) => String(s ?? "").trim().toLocaleUpperCase("tr");
+                    const districtsForProvince = ilceler
+                        .filter((d) => normalize(d.sehir_adi) === normalize(provinceName))
+                        .map((d) => d.ilce_adi);
+                    this.districts = districtsForProvince;
+                    this.$nextTick(() => {
+                        this.form.city = this.districts[0] || "";
+                    });
                 }
             });
+        },
+
+        changeState(state) {
+            this.form.state = state;
+
+            if (this.form.country === "TR") {
+                const provinceName = this.states[state];
+                const normalize = (s) => String(s ?? "").trim().toLocaleUpperCase("tr");
+                const districtsForProvince = ilceler
+                    .filter((d) => normalize(d.sehir_adi) === normalize(provinceName))
+                    .map((d) => d.ilce_adi);
+                this.districts = districtsForProvince;
+                this.$nextTick(() => {
+                    this.form.city = this.districts[0] || "";
+                });
+            }
         },
 
         changeDefaultAddress(address) {
@@ -86,12 +103,9 @@ Alpine.data(
                     if (firstStateCode) {
                         this.form.state = firstStateCode;
                         const provinceName = this.states[firstStateCode];
+                        const normalize = (s) => String(s ?? "").trim().toLocaleUpperCase("tr");
                         const districtsForProvince = ilceler
-                            .filter(
-                                (d) =>
-                                    String(d.sehir_adi).toUpperCase() ===
-                                    String(provinceName).toUpperCase()
-                            )
+                            .filter((d) => normalize(d.sehir_adi) === normalize(provinceName))
                             .map((d) => d.ilce_adi);
                         this.districts = districtsForProvince;
                         if (this.districts.length) {
@@ -133,6 +147,10 @@ Alpine.data(
 
                     this.$nextTick(() => {
                         this.form.state = address.state;
+
+                        this.$nextTick(() => {
+                            this.form.city = address.city;
+                        });
                     });
                 });
             });

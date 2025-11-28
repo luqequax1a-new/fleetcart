@@ -89,15 +89,13 @@
         </ul>
     </div>
 
-    <div class="product-card-middle" :class="{ 'has-rating': hasVisibleRating }">
+    <div class="product-card-middle">
         <a :href="productUrl" class="product-name">
             <span x-text="productName"></span>
         </a> 
         
         @include('storefront::public.partials.product_rating', ['data' => $data ?? null])
-    </div>
 
-    <div class="product-card-bottom">
         <div class="product-price">
             <template x-if="hasSpecialPrice">
                 <span
@@ -111,7 +109,9 @@
                 x-text="unitSuffix ? formatCurrency(regularPrice) + ' /' + unitSuffix : formatCurrency(regularPrice)"
             ></span>
         </div>
+    </div>
 
+    <div class="product-card-bottom">
         <template x-if="hasNoOption || isOutOfStock">
             <button
                 class="btn btn-primary btn-add-to-cart"

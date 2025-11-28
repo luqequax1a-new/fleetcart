@@ -175,6 +175,9 @@
         }
         function buildItems(product) {
             const unitSuffix = product.sale_unit_id ? (product.unit_suffix || '') : '';
+            const unitDecimal = !!(product.sale_unit_id && product.unit_decimal);
+            const unitStep = unitDecimal ? (Number(product.unit_step || 0.01)) : 1;
+            const unitMin = Number(product.unit_min || 0);
             const items = [];
             if (product.variants && product.variants.length > 0) {
                 product.variants.forEach(v => {
@@ -184,7 +187,7 @@
                             <div class="inv-media"><img src="${img}" alt="" /></div>
                             <div class="inv-name">${_.escape(v.name || '')}</div>
                             <div class="inv-input-wrap">
-                                <input type="number" step="0.5" min="0" class="inv-input variant-qty-input" data-id="${v.id}" value="${Number(v.qty || 0)}" ${unitSuffix ? `data-suffix="${unitSuffix}"` : ''} />
+                                <input type="number" step="${unitStep}" min="${unitMin}" class="inv-input variant-qty-input" ${unitDecimal ? 'inputmode="decimal"' : 'inputmode="numeric"'} data-id="${v.id}" value="${Number(v.qty || 0)}" ${unitSuffix ? `data-suffix="${unitSuffix}"` : ''} />
                             </div>
                         </div>
                     `);
@@ -199,7 +202,7 @@
                         </div>
                         <div class="inv-bottom">
                             <div class="inv-input-wrap">
-                                <input type="number" step="0.5" min="0" class="inv-input product-qty-input" value="${Number(product.qty || 0)}" ${unitSuffix ? `data-suffix="${unitSuffix}"` : ''} />
+                                <input type="number" step="${unitStep}" min="${unitMin}" class="inv-input product-qty-input" ${unitDecimal ? 'inputmode="decimal"' : 'inputmode="numeric"'} value="${Number(product.qty || 0)}" ${unitSuffix ? `data-suffix="${unitSuffix}"` : ''} />
                             </div>
                             <button type="button" class="btn btn-primary inv-inline-save">{{ trans('admin::admin.buttons.save') }}</button>
                         </div>
@@ -238,6 +241,19 @@
                 drawerTitle.textContent = product.name;
                 drawerContent.innerHTML = buildItems(product);
                 drawerSave.style.display = (product.variants && product.variants.length > 0) ? '' : 'none';
+                // prevent decimal when unit does not allow
+                const unitDecimal = !!(product.sale_unit_id && product.unit_decimal);
+                if (!unitDecimal) {
+                    drawerContent.querySelectorAll('.inv-input').forEach(inp => {
+                        inp.addEventListener('keydown', (ev) => {
+                            if (ev.key === '.' || ev.key === ',') ev.preventDefault();
+                        });
+                        inp.addEventListener('input', (ev) => {
+                            const t = ev.target;
+                            t.value = String(t.value).replace(/[.,].*$/, '');
+                        });
+                    });
+                }
                 openDrawer();
             });
         });
@@ -254,6 +270,18 @@
                 drawerTitle.textContent = product.name;
                 drawerContent.innerHTML = buildItems(product);
                 drawerSave.style.display = (product.variants && product.variants.length > 0) ? '' : 'none';
+                const unitDecimal = !!(product.sale_unit_id && product.unit_decimal);
+                if (!unitDecimal) {
+                    drawerContent.querySelectorAll('.inv-input').forEach(inp => {
+                        inp.addEventListener('keydown', (ev) => {
+                            if (ev.key === '.' || ev.key === ',') ev.preventDefault();
+                        });
+                        inp.addEventListener('input', (ev) => {
+                            const t = ev.target;
+                            t.value = String(t.value).replace(/[.,].*$/, '');
+                        });
+                    });
+                }
                 openDrawer();
             });
         });
@@ -293,6 +321,12 @@
                     if (anchor.length) anchor.text(display); else cell.text(display);
                 }
                 closeDrawer();
+            }).catch((err) => {
+                const errs = err?.response?.data?.errors || {};
+                const messages = Object.values(errs);
+                if (messages.length) {
+                    alert(messages.join('\n'));
+                }
             });
         });
 
@@ -311,6 +345,12 @@
                 const anchor = cell.find('.inventory-click');
                 if (anchor.length) anchor.text(display); else cell.text(display);
                 closeDrawer();
+            }).catch((err) => {
+                const errs = err?.response?.data?.errors || {};
+                const messages = Object.values(errs);
+                if (messages.length) {
+                    alert(messages.join('\n'));
+                }
             });
         });
     </script>

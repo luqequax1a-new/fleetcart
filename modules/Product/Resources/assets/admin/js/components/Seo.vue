@@ -128,7 +128,11 @@ import { useProductMethods } from "../composables/useProductMethods";
 const { form, errors } = useForm();
 const { setProductSlug } = useProductMethods();
 
-const slugChanged = computed(() => !!form.original_slug && form.slug !== form.original_slug);
+const slugChanged = computed(() => {
+    const isDuplicated = !!(window.FleetCart && window.FleetCart.flags && window.FleetCart.flags.duplicated);
+    if (isDuplicated) return false;
+    return !!form.original_slug && form.slug !== form.original_slug;
+});
 const oldUrl = computed(() => `/products/${(form.original_slug || '').replace(/^\//,'')}`);
 const newUrl = computed(() => `/products/${(form.slug || '').replace(/^\//,'')}`);
 </script>

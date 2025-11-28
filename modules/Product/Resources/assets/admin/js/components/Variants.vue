@@ -798,21 +798,23 @@
                                                                 >
                                                             </label>
 
-                                                            <input
-                                                                type="number"
-                                                                :name="`variants.${variant.uid}.qty`"
-                                                                :min="unitMin"
-                                                                :step="unitStep"
-                                                                inputmode="decimal"
-                                                                :id="`variants-${variant.uid}-qty`"
-                                                                class="form-control"
-                                                                @wheel="
-                                                                    $event.target.blur()
-                                                                "
-                                                                v-model.number="
-                                                                    variant.qty
-                                                                "
-                                                            />
+                                                                <input
+                                                                    type="number"
+                                                                    :name="`variants.${variant.uid}.qty`"
+                                                                    :min="unitMin"
+                                                                    :step="unitStep"
+                                                                    :inputmode="unitDecimal ? 'decimal' : 'numeric'"
+                                                                    @keydown="!unitDecimal && (['.', ','].includes($event.key)) && $event.preventDefault()"
+                                                                    @input="!unitDecimal && ($event.target.value = String($event.target.value).replace(/[.,].*$/, ''))"
+                                                                    :id="`variants-${variant.uid}-qty`"
+                                                                    class="form-control"
+                                                                    @wheel="
+                                                                        $event.target.blur()
+                                                                    "
+                                                                    v-model.number="
+                                                                        variant.qty
+                                                                    "
+                                                                />
 
                                                             <span
                                                                 class="help-block text-red"
@@ -1014,6 +1016,10 @@ const unitStep = computed(() => {
 });
 const unitMin = computed(() => {
     return selectedUnit.value ? Number(selectedUnit.value.min || 0) : 0;
+});
+
+const unitDecimal = computed(() => {
+    return selectedUnit.value ? !!selectedUnit.value.is_decimal_stock : false;
 });
 
 function generateSku(uid) {

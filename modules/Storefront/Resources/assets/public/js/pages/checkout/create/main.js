@@ -156,17 +156,7 @@ Alpine.data(
                 }
             });
 
-            this.$watch("form.billing.zip", (newZip) => {
-                if (newZip) {
-                    this.addTaxes();
-                }
-            });
-
-            this.$watch("form.shipping.zip", (newZip) => {
-                if (newZip) {
-                    this.addTaxes();
-                }
-            });
+            
 
             this.$watch("form.billing.state", (newState) => {
                 if (newState) {
@@ -180,11 +170,59 @@ Alpine.data(
                 }
             });
 
+            this.$watch("form.shipping.first_name", (v) => {
+                if (!this.form.ship_to_a_different_address) {
+                    this.form.billing.first_name = v;
+                }
+            });
+
+            this.$watch("form.shipping.last_name", (v) => {
+                if (!this.form.ship_to_a_different_address) {
+                    this.form.billing.last_name = v;
+                }
+            });
+
+            this.$watch("form.shipping.address_1", (v) => {
+                if (!this.form.ship_to_a_different_address) {
+                    this.form.billing.address_1 = v;
+                }
+            });
+
+            this.$watch("form.shipping.address_2", (v) => {
+                if (!this.form.ship_to_a_different_address) {
+                    this.form.billing.address_2 = v;
+                }
+            });
+
+            this.$watch("form.shipping.city", (v) => {
+                if (!this.form.ship_to_a_different_address) {
+                    this.form.billing.city = v;
+                }
+            });
+
+            this.$watch("form.shipping.state", (v) => {
+                if (!this.form.ship_to_a_different_address) {
+                    this.form.billing.state = v;
+                }
+            });
+
+            
+
+            this.$watch("form.shipping.country", (v) => {
+                if (!this.form.ship_to_a_different_address) {
+                    this.form.billing.country = v;
+                }
+            });
+
             this.$watch("form.ship_to_a_different_address", (newValue) => {
-                if (newValue && this.form.shippingAddressId) {
-                    this.form.shipping =
-                        this.addresses[this.form.shippingAddressId];
+                if (newValue) {
+                    if (this.form.shippingAddressId && !this.form.newShippingAddress) {
+                        this.form.shipping = this.addresses[this.form.shippingAddressId];
+                    } else if (Object.keys(this.form.shipping).length === 0) {
+                        this.form.shipping = { ...this.form.billing };
+                    }
                 } else {
+                    this.form.billing = { ...this.form.billing, ...this.form.shipping };
                     this.form.shipping = {};
                     this.resetAddressErrors("shipping");
                 }
@@ -208,6 +246,14 @@ Alpine.data(
 
                 this.mergeSavedBillingAddress();
                 this.mergeSavedShippingAddress();
+
+                if (this.form.billing?.country && Object.keys(this.states.billing).length === 0) {
+                    this.changeBillingCountry(this.form.billing.country);
+                }
+
+                if (this.form.shipping?.country && Object.keys(this.states.shipping).length === 0) {
+                    this.changeShippingCountry(this.form.shipping.country);
+                }
             }
 
             if (!this.hasAddress) {
@@ -281,6 +327,11 @@ Alpine.data(
 
             if (!this.form.newBillingAddress) {
                 this.mergeSavedBillingAddress();
+            } else {
+                if (this.singleCountry) {
+                    this.form.billing.country = this.firstCountry;
+                    this.changeBillingCountry(this.firstCountry);
+                }
             }
         },
 
@@ -305,6 +356,11 @@ Alpine.data(
 
             if (!this.form.newShippingAddress) {
                 this.mergeSavedShippingAddress();
+            } else {
+                if (this.singleCountry) {
+                    this.form.shipping.country = this.firstCountry;
+                    this.changeShippingCountry(this.firstCountry);
+                }
             }
         },
 
@@ -340,11 +396,12 @@ Alpine.data(
             this.form.billing.city = city;
 
             if (this.form.billing.country === "TR" && this.districts.billing.length) {
-                const district = ilceler.find((d) => String(d.ilce_adi) === String(city));
+                const normalize = (s) => String(s ?? "").trim().toLocaleUpperCase("tr");
+                const district = ilceler.find((d) => normalize(d.ilce_adi) === normalize(city));
                 if (district) {
-                    const provinceName = String(district.sehir_adi).toUpperCase();
+                    const provinceName = normalize(district.sehir_adi);
                     const code = Object.keys(this.states.billing).find(
-                        (c) => String(this.states.billing[c]).toUpperCase() === provinceName
+                        (c) => normalize(this.states.billing[c]) === provinceName
                     );
                     if (code) {
                         this.form.billing.state = code;
@@ -357,11 +414,12 @@ Alpine.data(
             this.form.shipping.city = city;
 
             if (this.form.shipping.country === "TR" && this.districts.shipping.length) {
-                const district = ilceler.find((d) => String(d.ilce_adi) === String(city));
+                const normalize = (s) => String(s ?? "").trim().toLocaleUpperCase("tr");
+                const district = ilceler.find((d) => normalize(d.ilce_adi) === normalize(city));
                 if (district) {
-                    const provinceName = String(district.sehir_adi).toUpperCase();
+                    const provinceName = normalize(district.sehir_adi);
                     const code = Object.keys(this.states.shipping).find(
-                        (c) => String(this.states.shipping[c]).toUpperCase() === provinceName
+                        (c) => normalize(this.states.shipping[c]) === provinceName
                     );
                     if (code) {
                         this.form.shipping.state = code;
@@ -370,13 +428,7 @@ Alpine.data(
             }
         },
 
-        changeBillingZip(zip) {
-            this.form.billing.zip = zip;
-        },
-
-        changeShippingZip(zip) {
-            this.form.shipping.zip = zip;
-        },
+        
 
         changeBillingCountry(country) {
             this.form.billing.country = country;
@@ -393,12 +445,7 @@ Alpine.data(
                 this.states.billing = response.data;
                 this.form.billing.state = "";
 
-                if (
-                    country === "TR" &&
-                    this.singleCountry &&
-                    Array.isArray(FleetCart.supportedLocales) &&
-                    FleetCart.supportedLocales.length === 1
-                ) {
+                if (country === "TR") {
                     const firstStateCode = Object.keys(this.states.billing)[0];
                     if (firstStateCode) {
                         this.form.billing.state = firstStateCode;
@@ -436,12 +483,7 @@ Alpine.data(
                 this.states.shipping = response.data;
                 this.form.shipping.state = "";
 
-                if (
-                    country === "TR" &&
-                    this.singleCountry &&
-                    Array.isArray(FleetCart.supportedLocales) &&
-                    FleetCart.supportedLocales.length === 1
-                ) {
+                if (country === "TR") {
                     const firstStateCode = Object.keys(this.states.shipping)[0];
                     if (firstStateCode) {
                         this.form.shipping.state = firstStateCode;
@@ -473,15 +515,14 @@ Alpine.data(
 
             if (this.form.billing.country === "TR" && this.provincesTR) {
                 const provinceName = this.states.billing[state];
+                const normalize = (s) => String(s ?? "").trim().toLocaleUpperCase("tr");
                 const districtsForProvince = ilceler
-                    .filter(
-                        (d) =>
-                            String(d.sehir_adi).toUpperCase() ===
-                            String(provinceName).toUpperCase()
-                    )
+                    .filter((d) => normalize(d.sehir_adi) === normalize(provinceName))
                     .map((d) => d.ilce_adi);
                 this.districts.billing = districtsForProvince;
-                this.form.billing.city = "";
+                this.$nextTick(() => {
+                    this.form.billing.city = this.districts.billing[0] || "";
+                });
             }
         },
 
@@ -490,15 +531,14 @@ Alpine.data(
 
             if (this.form.shipping.country === "TR" && this.provincesTR) {
                 const provinceName = this.states.shipping[state];
+                const normalize = (s) => String(s ?? "").trim().toLocaleUpperCase("tr");
                 const districtsForProvince = ilceler
-                    .filter(
-                        (d) =>
-                            String(d.sehir_adi).toUpperCase() ===
-                            String(provinceName).toUpperCase()
-                    )
+                    .filter((d) => normalize(d.sehir_adi) === normalize(provinceName))
                     .map((d) => d.ilce_adi);
                 this.districts.shipping = districtsForProvince;
-                this.form.shipping.city = "";
+                this.$nextTick(() => {
+                    this.form.shipping.city = this.districts.shipping[0] || "";
+                });
             }
         },
 

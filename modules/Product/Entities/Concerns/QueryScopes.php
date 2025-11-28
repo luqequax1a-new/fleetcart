@@ -11,6 +11,7 @@ trait QueryScopes
             ->withMedia()
             ->with('saleUnit')
             ->withPrice()
+            ->withCount('reviews')
             ->withCount('options')
             ->with('reviews')
             ->withStock()

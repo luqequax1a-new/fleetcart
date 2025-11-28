@@ -92,6 +92,27 @@
                                     <td>{{ $order->note }}</td>
                                 </tr>
                             @endif
+
+                            @if ($order->invoice_title)
+                                <tr>
+                                    <td>Firma Adı</td>
+                                    <td>{{ $order->invoice_title }}</td>
+                                </tr>
+                            @endif
+
+                            @if ($order->invoice_tax_number)
+                                <tr>
+                                    <td>Vergi Numarası / TCKN</td>
+                                    <td>{{ $order->invoice_tax_number }}</td>
+                                </tr>
+                            @endif
+
+                            @if ($order->invoice_tax_office)
+                                <tr>
+                                    <td>Vergi Dairesi</td>
+                                    <td>{{ $order->invoice_tax_office }}</td>
+                                </tr>
+                            @endif
                         </tbody>
                     </table>
                 </div>

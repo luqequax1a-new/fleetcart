@@ -51,7 +51,11 @@
                                                 <span x-text="address.address_2"></span>
                                             </template>
 
-                                            <span x-html="`${address.city}, ${address.state_name ?? address.state} ${address.zip}`"></span>
+                                            <span
+                                                x-html="address.city
+                                                    ? `${address.city}, ${address.state_name ?? address.state}`
+                                                    : `${address.state_name ?? address.state}`"
+                                            ></span>
                                             <span x-text="address.country_name"></span>
                                         </div>
 
@@ -203,25 +207,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-md-9">
-                                    <div class="form-group" x-cloak x-show="!singleCountry || form.country !== 'TR'">
-                                        <label for="zip">
-                                            {{ trans('storefront::account.addresses.zip') }}<span>*</span>
-                                        </label>
-
-                                        <input
-                                            name="zip"
-                                            type="text"
-                                            id="zip"
-                                            class="form-control"
-                                            x-model="form.zip"
-                                        >
-
-                                        <template x-if="errors.has('zip')">
-                                            <span class="error-message" x-text="errors.get('zip')"></span>
-                                        </template>
-                                    </div>
-                                </div>
+                                
 
                                 <div class="col-md-9">
                                     <div class="form-group" x-cloak x-show="!singleCountry">
@@ -269,6 +255,7 @@
                                                 id="state"
                                                 class="form-control arrow-black"
                                                 x-model="form.state"
+                                                @change="changeState($event.target.value)"
                                             >
                                                 <option value="">
                                                     {{ trans('storefront::account.addresses.please_select') }}

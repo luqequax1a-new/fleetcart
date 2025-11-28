@@ -284,11 +284,24 @@ class ProductController
 
         $payload = request()->all();
 
+        $unit = $entity->saleUnit; // may be null
+        $allowsDecimal = $unit ? (bool) $unit->isDecimalStock() : false;
+        $min = $unit ? (float) $unit->min : 0.0;
+        $errors = [];
+
         if (array_key_exists('qty', $payload)) {
-            $qty = $payload['qty'];
-            $entity->withoutEvents(function () use ($entity, $qty) {
-                $entity->update(['qty' => $qty]);
-            });
+            $qty = (float) str_replace(',', '.', (string) $payload['qty']);
+            if ($qty < $min) {
+                $errors['qty'] = trans('core::validation.min.numeric', ['attribute' => 'qty', 'min' => $min]);
+            } elseif (!$allowsDecimal && fmod($qty, 1.0) !== 0.0) {
+                $errors['qty'] = trans('core::validation.integer', ['attribute' => 'qty']);
+            }
+
+            if (empty($errors)) {
+                $entity->withoutEvents(function () use ($entity, $qty) {
+                    $entity->update(['qty' => $qty]);
+                });
+            }
         }
 
         if (array_key_exists('variants', $payload) && is_array($payload['variants'])) {
@@ -296,7 +309,16 @@ class ProductController
                 $variant = $entity->variants()->withoutGlobalScope('active')->where('id', $vid)->first();
                 if ($variant) {
                     $update = [];
-                    if (isset($attrs['qty'])) $update['qty'] = $attrs['qty'];
+                    if (isset($attrs['qty'])) {
+                        $vqty = (float) str_replace(',', '.', (string) $attrs['qty']);
+                        if ($vqty < $min) {
+                            $errors["variants.$vid.qty"] = trans('core::validation.min.numeric', ['attribute' => 'qty', 'min' => $min]);
+                        } elseif (!$allowsDecimal && fmod($vqty, 1.0) !== 0.0) {
+                            $errors["variants.$vid.qty"] = trans('core::validation.integer', ['attribute' => 'qty']);
+                        } else {
+                            $update['qty'] = $vqty;
+                        }
+                    }
                     if (isset($attrs['in_stock'])) $update['in_stock'] = $attrs['in_stock'] ? 1 : 0;
                     if (isset($attrs['manage_stock'])) $update['manage_stock'] = $attrs['manage_stock'] ? 1 : 0;
 
@@ -307,6 +329,13 @@ class ProductController
             }
 
             
+        }
+
+        if (!empty($errors)) {
+            return response()->json([
+                'success' => false,
+                'errors' => $errors,
+            ], 422);
         }
 
         $entity->refresh();
@@ -343,6 +372,6 @@ class ProductController
             ], 200);
         }
 
-        return redirect()->to($redirectUrl)->withSuccess($message);
+        return redirect()->to($redirectUrl)->withSuccess($message)->with('duplicated', true);
     }
 }

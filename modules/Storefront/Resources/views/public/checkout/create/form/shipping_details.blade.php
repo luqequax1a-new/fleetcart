@@ -35,7 +35,11 @@
                                                 <span x-text="address.address_2"></span>
                                             </template>
 
-                                            <span x-html="`${address.city}, ${address.state_name ?? address.state} ${address.zip}`"></span>
+                                            <span
+                                                x-html="address.city
+                                                    ? `${address.city}, ${address.state_name ?? address.state}`
+                                                    : `${address.state_name ?? address.state}`"
+                                            ></span>
                                             <span x-text="address.country_name"></span>
                                         </div>
                                     </address>
@@ -179,6 +183,7 @@
                                             name="shipping[city]"
                                             id="shipping-city"
                                             class="form-control arrow-black"
+                                            x-model="form.shipping.city"
                                             @change="changeShippingCity($event.target.value)"
                                         >
                                             <option value="">{{ trans('storefront::checkout.please_select') }}</option>
@@ -221,9 +226,13 @@
                                             placeholder="10 haneli, başında 0 olmadan"
                                             inputmode="numeric"
                                             pattern="^[1-9][0-9]{9}$"
-                                            x-model="form.customer_phone"
+                                            x-model="form.shipping.phone"
                                             required
                                         >
+                                    </div>
+                                    <template x-if="errors.has('shipping.phone')">
+                                        <span class="error-message" x-text="errors.get('shipping.phone')"></span>
+                                    </template>
                                     </div>
                                 </div>
                             </div>

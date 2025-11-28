@@ -300,7 +300,7 @@
                                                     </span>
 
                                                     <span style="display: block; padding: 4px 0;">
-                                                        {{ $order->billing_city }}, {!! $order->billing_state_name !!} {{ $order->billing_zip }}
+                                                        {{ $order->billing_city }}, {!! $order->billing_state_name !!}
                                                     </span>
 
                                                     <span style="display: block; padding: 4px 0;">
@@ -350,7 +350,7 @@
                                                     </span>
 
                                                     <span style="display: block; padding: 4px 0;">
-                                                        {{ $order->shipping_city }}, {!! $order->shipping_state_name !!} {{ $order->shipping_zip }}
+                                                        {{ $order->shipping_city }}, {!! $order->shipping_state_name !!}
                                                     </span>
 
                                                     <span style="display: block; padding: 4px 0;">

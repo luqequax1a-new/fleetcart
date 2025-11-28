@@ -101,3 +101,10 @@
         padding-right: 0;
     }
 }
+
+@media screen and (max-width: 991px) {
+    .checkout-right {
+        width: 100%;
+        margin-top: 33px;
+    }
+}

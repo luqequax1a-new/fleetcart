@@ -18,6 +18,7 @@ node_modules/
 public/build/
 public/pwa/
 modules/*/Resources/assets/public/fonts/*
+public/storage/
 
 #Logs
 modules/*/yarn-error.log
@@ -37,3 +38,7 @@ vite.config.js.*
 *.lock
 composer.lock
 yarn.lock
+storage/installed
+storage/logs/
+storage/framework/
+storage/app/public/

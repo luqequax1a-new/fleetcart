@@ -130,7 +130,9 @@
                         :step="unitStep"
                         id="qty"
                         class="form-control"
-                        inputmode="decimal"
+                        :inputmode="unitDecimal ? 'decimal' : 'numeric'"
+                        @keydown="!unitDecimal && (['.', ','].includes($event.key)) && $event.preventDefault()"
+                        @input="!unitDecimal && ($event.target.value = String($event.target.value).replace(/[.,].*$/, ''))"
                         @wheel="$event.target.blur()"
                         v-model.number="form.qty"
                     />
@@ -185,7 +187,7 @@
 <script setup>
 import { useForm } from "../composables/useForm";
 import { useVariants } from "../composables/useVariants";
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 
 const { form, errors, focusField } = useForm();
 const { hasAnyVariant } = useVariants();
@@ -210,6 +212,10 @@ const unitMin = computed(() => {
     return selectedUnit.value ? Number(selectedUnit.value.min || 0) : 0;
 });
 
+const unitDecimal = computed(() => {
+    return selectedUnit.value ? !!selectedUnit.value.is_decimal_stock : false;
+});
+
 onMounted(() => {
     if (form.qty !== undefined && form.qty !== null) {
         const n = Number(form.qty);
@@ -223,6 +229,46 @@ onMounted(() => {
         form.sku = generateSku();
     }
 });
+
+function normalizeQtyForUnit() {
+    if (form.qty === undefined || form.qty === null || form.qty === "") {
+        return;
+    }
+
+    const raw = String(form.qty).replace(",", ".");
+    const num = parseFloat(raw);
+    if (Number.isNaN(num)) {
+        return;
+    }
+
+    if (!unitDecimal.value) {
+        form.qty = Math.trunc(num);
+    } else {
+        form.qty = num;
+    }
+}
+
+watch(unitDecimal, () => {
+    normalizeQtyForUnit();
+});
+
+onMounted(() => {
+    normalizeQtyForUnit();
+});
+
+watch(
+    () => form.qty,
+    (val) => {
+        if (val === undefined || val === null || val === "") return;
+        if (!unitDecimal.value) {
+            const raw = String(val).replace(",", ".");
+            const num = parseFloat(raw);
+            if (!Number.isNaN(num)) {
+                form.qty = Math.trunc(num);
+            }
+        }
+    },
+);
 
 function generateSku() {
     const letters = Array.from({ length: 3 }, () =>

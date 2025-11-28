@@ -24,7 +24,7 @@ class ProductVariantResource extends JsonResource
             'position' => $this->position,
             'media' => $this->files->map->only('id', 'path'),
             'manage_stock' => $this->manage_stock,
-            'qty' => $this->qty,
+            'qty' => ($this->product && $this->product->saleUnit && $this->product->saleUnit->isDecimalStock()) ? (float) $this->qty : (int) $this->qty,
             'in_stock' => $this->in_stock,
             'sku' => $this->sku,
             'price' => $this->price?->convertToCurrentCurrency()->amount(),

@@ -110,6 +110,9 @@ class ProductController extends Controller
             $defaultStatus = (int) config('storefront.deleted_product_status', 410);
             abort(in_array($defaultStatus, [404, 410]) ? $defaultStatus : 410);
         }
+        $product->load('reviews');
+        $product->loadCount('reviews');
+
         $relatedProducts = $product->relatedProducts()->with('variants')->forCard()->get();
         $upSellProducts = $product->upSellProducts()->with('variants')->forCard()->get();
         $review = $this->getReviewData($product);

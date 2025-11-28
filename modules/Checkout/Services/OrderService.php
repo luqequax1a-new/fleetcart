@@ -60,10 +60,14 @@ class OrderService
         }
 
         if ($request->newBillingAddress) {
+            $billing = $request->billing;
+            $billing['first_name'] = $billing['first_name'] ?? ($request->shipping['first_name'] ?? '');
+            $billing['last_name'] = $billing['last_name'] ?? ($request->shipping['last_name'] ?? '');
+
             $address = auth()
                 ->user()
                 ->addresses()
-                ->create($this->extractAddress($request->billing));
+                ->create($this->extractAddress($billing));
 
             $this->makeDefaultAddress($address);
         }
@@ -120,20 +124,25 @@ class OrderService
 
     private function store($request)
     {
+        $billingFirst = $request->billing['first_name'] ?? ($request->shipping['first_name'] ?? '');
+        $billingLast = $request->billing['last_name'] ?? ($request->shipping['last_name'] ?? '');
+        $primaryPhone = data_get($request->billing, 'phone') ?: data_get($request->shipping, 'phone');
+
         return Order::create([
             'customer_id' => auth()->id(),
             'customer_email' => $request->customer_email,
-            'customer_phone' => $request->customer_phone,
-            'customer_first_name' => $request->billing['first_name'],
-            'customer_last_name' => $request->billing['last_name'],
-            'billing_first_name' => $request->billing['first_name'],
-            'billing_last_name' => $request->billing['last_name'],
+            'customer_phone' => $primaryPhone,
+            'customer_first_name' => $billingFirst,
+            'customer_last_name' => $billingLast,
+            'billing_first_name' => $billingFirst,
+            'billing_last_name' => $billingLast,
             'billing_address_1' => $request->billing['address_1'],
             'billing_address_2' => $request->billing['address_2'] ?? null,
             'billing_city' => $request->billing['city'],
             'billing_state' => $request->billing['state'],
             'billing_zip' => $request->billing['zip'] ?? '',
             'billing_country' => $request->billing['country'],
+            'billing_phone' => data_get($request->billing, 'phone'),
             'shipping_first_name' => $request->shipping['first_name'],
             'shipping_last_name' => $request->shipping['last_name'],
             'shipping_address_1' => $request->shipping['address_1'],
@@ -142,6 +151,10 @@ class OrderService
             'shipping_state' => $request->shipping['state'],
             'shipping_zip' => $request->shipping['zip'] ?? '',
             'shipping_country' => $request->shipping['country'],
+            'shipping_phone' => data_get($request->shipping, 'phone'),
+            'invoice_title' => data_get($request->invoice, 'title'),
+            'invoice_tax_number' => data_get($request->invoice, 'tax_number'),
+            'invoice_tax_office' => data_get($request->invoice, 'tax_office'),
             'sub_total' => Cart::subTotal()->amount(),
             'shipping_method' => Cart::shippingMethod()->name(),
             'shipping_cost' => Cart::shippingCost()->amount(),

@@ -18,7 +18,10 @@ class ProductReviewController
      */
     public function index($productId)
     {
-        return Review::where('product_id', $productId)->latest()->paginate(5);
+        return Review::where('product_id', $productId)
+            ->with('images')
+            ->latest()
+            ->paginate(5);
     }
 
 
@@ -36,14 +39,29 @@ class ProductReviewController
             return;
         }
 
-        return Product::findOrFail($productId)
-            ->reviews()
-            ->create([
-                'reviewer_id' => auth()->id(),
-                'rating' => $request->rating,
-                'reviewer_name' => $request->reviewer_name,
-                'comment' => $request->comment,
-                'is_approved' => setting('auto_approve_reviews', 0),
-            ]);
+        $product = Product::findOrFail($productId);
+
+        $review = $product->reviews()->create([
+            'reviewer_id' => auth()->id(),
+            'rating' => $request->rating,
+            'reviewer_name' => $request->reviewer_name,
+            'comment' => $request->comment,
+            'is_approved' => setting('auto_approve_reviews', 0),
+        ]);
+
+        if ($request->hasFile('photos')) {
+            foreach ((array) $request->file('photos') as $photo) {
+                $path = $photo->store('reviews', 'public');
+                $thumbPath = $path; // using same file as thumb for now
+
+                \Modules\Review\Entities\ReviewImage::create([
+                    'review_id' => $review->id,
+                    'path' => $path,
+                    'thumb_path' => $thumbPath,
+                ]);
+            }
+        }
+
+        return $review->load('images');
     }
 }

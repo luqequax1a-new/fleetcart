@@ -29,8 +29,18 @@ Alpine.data(
         reviewCount,
         avgRating,
         addingNewReview: false,
-        reviewForm: {},
+
+        reviewForm: {
+            rating: null,
+            reviewer_name: "",
+            comment: "",
+        },
+        reviewPhotos: [],
+        reviewPhotosError: "",
+        maxReviewPhotos: 4,
+        dragIndex: null,
         currentPage: 1,
+        
         minQty: product.unit_min || 1,
         stepQty: product.unit_step || 0.5,
             cartItemForm: {
@@ -214,6 +224,27 @@ Alpine.data(
         get ratingPercent() {
             return (this.avgRating / 5) * 100;
         },
+
+        get ratingDistribution() {
+            const dist = [0, 0, 0, 0, 0];
+            const list = Array.isArray(this.reviews?.data) ? this.reviews.data : [];
+            list.forEach((r) => {
+                const v = Number(r.rating || 0);
+                if (v >= 1 && v <= 5) {
+                    dist[5 - v] += 1;
+                }
+            });
+            const total = dist.reduce((a, b) => a + b, 0) || this.totalReviews || 0;
+            return [5, 4, 3, 2, 1].map((star, idx) => {
+                const count = dist[idx];
+                const percent = total > 0 ? Math.round((count / total) * 100) : 0;
+                return { star, count, percent };
+            });
+        },
+
+        
+
+        
 
         get emptyReviews() {
             return this.totalReviews === 0;
@@ -480,17 +511,11 @@ Alpine.data(
 
             const target = document.getElementById("reviews");
             if (target) {
-                target.scrollIntoView({ behavior: "smooth", block: "start" });
+                const rect = target.getBoundingClientRect();
+                const offset = 100;
+                const y = rect.top + window.pageYOffset - offset;
+                window.scrollTo({ top: y, behavior: "smooth" });
             }
-
-            this.$nextTick(() => {
-                if (!this.emptyReviews) {
-                    const firstReview = document.querySelector("#reviews .user-review");
-                    if (firstReview) {
-                        firstReview.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }
-                }
-            });
         },
 
         getMediaCount() {
@@ -973,42 +998,119 @@ Alpine.data(
             }
         },
 
-        addNewReview() {
+        async addNewReview(event) {
             this.addingNewReview = true;
+            try {
+                const formEl = event.target;
+                const formData = new FormData();
+                formData.append("rating", this.reviewForm.rating || "");
+                formData.append("reviewer_name", this.reviewForm.reviewer_name || "");
+                formData.append("comment", this.reviewForm.comment || "");
+                this.reviewPhotos.forEach(({ file }) => formData.append("photos[]", file));
 
-            axios
-                .post(`/products/${this.product.id}/reviews`, {
-                    ...this.reviewForm,
-                    ...(window.grecaptcha && {
-                        "g-recaptcha-response": grecaptcha.getResponse(),
-                    }),
-                })
-                .then((response) => {
-                    this.reviewForm = {};
-                    this.reviews.total++;
-                    this.reviews.data.unshift(response.data);
+                if (window.grecaptcha) {
+                    formData.append("g-recaptcha-response", grecaptcha.getResponse());
+                }
 
-                    notify(trans("storefront::product.review_submitted"));
+                const response = await axios.post(
+                    `/products/${this.product.id}/reviews`,
+                    formData,
+                    { headers: { "Content-Type": "multipart/form-data" } }
+                );
 
-                    this.errors.reset();
-                })
-                .catch(({ response }) => {
-                    if (response.status === 422) {
-                        this.errors.record(response.data.errors);
-
-                        return;
-                    }
-
+                const newReview = response.data;
+                this.reviews.total = (this.reviews.total || 0) + 1;
+                this.reviews.data = Array.isArray(this.reviews.data)
+                    ? [newReview, ...this.reviews.data]
+                    : [newReview];
+                notify(trans("storefront::product.review_submitted"));
+                this.errors.reset();
+                this.reviewForm.rating = null;
+                this.reviewForm.reviewer_name = "";
+                this.reviewForm.comment = "";
+                formEl.reset();
+                this.reviewPhotos.forEach((p) => p.previewUrl && URL.revokeObjectURL(p.previewUrl));
+                this.reviewPhotos = [];
+                this.reviewPhotosError = "";
+                if (window.grecaptcha) {
+                    grecaptcha.reset();
+                }
+            } catch (error) {
+                const response = error.response;
+                if (response && response.status === 422) {
+                    this.errors.record(response.data.errors);
+                } else if (response) {
                     notify(response.data.message);
-                })
-                .finally(() => {
-                    this.addingNewReview = false;
-
-                    if (window.grecaptcha) {
-                        grecaptcha.reset();
-                    }
-                });
+                }
+            } finally {
+                this.addingNewReview = false;
+            }
         },
+
+        openReviewGallery(review, startIndex = 0) {
+            const imgs = Array.isArray(review.images)
+                ? review.images.map((i) => i.url || i.thumb_url).filter(Boolean)
+                : [];
+            if (imgs.length === 0) return;
+            this.openReviewLightbox(imgs, startIndex);
+        },
+
+        openReviewLightbox(images, startIndex = 0) {
+            const elements = images.map((href) => ({ href, type: "image" }));
+            const lightbox = GLightbox({
+                elements,
+                touchNavigation: true,
+                preload: false,
+                openEffect: "fade",
+                closeEffect: "fade",
+                onOpen: () => document.body.classList.add("review-lightbox"),
+                onClose: () => document.body.classList.remove("review-lightbox"),
+            });
+            lightbox.openAt(startIndex);
+        },
+
+        onReviewPhotosChange(event) {
+            const input = event.target;
+            const newlySelected = Array.from(input.files || []);
+            const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
+            const previous = this.reviewPhotos.slice();
+            const combinedCount = previous.length + newlySelected.length;
+            if (combinedCount > this.maxReviewPhotos) {
+                this.reviewPhotosError = `You can upload up to ${this.maxReviewPhotos} images.`;
+                input.value = "";
+                return;
+            }
+            const additions = newlySelected.filter((f) => allowed.has(f.type)).map((f) => ({ file: f, previewUrl: URL.createObjectURL(f) }));
+            this.reviewPhotos = previous.concat(additions);
+            this.reviewPhotosError = "";
+            input.value = "";
+        },
+
+        removePhoto(index) {
+            const item = this.reviewPhotos[index];
+            if (item && item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+            this.reviewPhotos.splice(index, 1);
+            if (this.reviewPhotos.length <= this.maxReviewPhotos) this.reviewPhotosError = "";
+        },
+
+        onThumbDragStart(index) {
+            this.dragIndex = index;
+        },
+
+        onThumbDrop(targetIndex) {
+            const from = this.dragIndex;
+            const to = targetIndex;
+            this.dragIndex = null;
+            if (from == null || to == null || from === to) return;
+            const arr = this.reviewPhotos.slice();
+            const [moved] = arr.splice(from, 1);
+            arr.splice(to, 0, moved);
+            this.reviewPhotos = arr;
+        },
+
+        
+
+        
 
         changePage(page) {
             this.currentPage = page;

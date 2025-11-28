@@ -10,6 +10,7 @@ use Modules\Product\Entities\Product;
 use Modules\Core\Http\Requests\Request;
 use Modules\Variation\Entities\Variation;
 use Modules\Product\Rules\DistinctProductVariationValueLabel;
+use Modules\Unit\Entities\Unit;
 
 class SaveProductRequest extends Request
 {
@@ -145,9 +146,13 @@ class SaveProductRequest extends Request
     public function getInventoryRules(): array
     {
         if (!$this->request->has('variations')) {
+            $regex = $this->allowsDecimalStock()
+                ? '/^\d+(?:[\.,]\d{1,2})?$/'
+                : '/^\d+$/' ;
+
             return [
                 'manage_stock' => 'required|boolean',
-                'qty' => ['required_if:manage_stock,1','nullable','numeric','regex:/^\d+(?:[\.,]\d{1,2})?$/'],
+                'qty' => ['required_if:manage_stock,1','nullable','numeric','regex:'.$regex],
                 'in_stock' => 'required|boolean',
             ];
         }
@@ -188,7 +193,7 @@ class SaveProductRequest extends Request
             'variants.*.special_price_start' => 'nullable|date|before:variants.*.special_price_end',
             'variants.*.special_price_end' => 'nullable|date|after:variants.*.special_price_start',
             'variants.*.manage_stock' => 'required_if:variants.*.is_active,1|boolean',
-            'variants.*.qty' => ['required_if:variants.*.is_active,1','required_if:variants.*.manage_stock,1','nullable','numeric','regex:/^\d+(?:[\.,]\d{1,2})?$/'],
+            'variants.*.qty' => ['required_if:variants.*.is_active,1','required_if:variants.*.manage_stock,1','nullable','numeric','regex:'.$this->variantQtyRegex()],
             'variants.*.in_stock' => 'required_if:variants.*.is_active,1|boolean',
             'variants.*.is_active' => 'required|boolean',
         ];
@@ -227,5 +232,24 @@ class SaveProductRequest extends Request
         $rules[] = Rule::unique('products', 'slug')->ignore($slug, 'slug');
 
         return $rules;
+    }
+
+    private function allowsDecimalStock(): bool
+    {
+        $saleUnitId = $this->input('sale_unit_id');
+        if (!$saleUnitId) {
+            return false;
+        }
+
+        $unit = Unit::find($saleUnitId);
+        return $unit ? $unit->isDecimalStock() : false;
+    }
+
+    private function variantQtyRegex(): string
+    {
+        // Variants use the same sale_unit_id as the product
+        return $this->allowsDecimalStock()
+            ? '/^\d+(?:[\.,]\d{1,2})?$/'
+            : '/^\d+$/';
     }
 }

@@ -44,13 +44,18 @@ class StoreOrderRequest extends Request
         return array_merge(
             [
                 'customer_email' => ['required', 'email', $this->emailUniqueRule()],
-                'customer_phone' => ['required'],
+                // müşteri ana iletişim telefonu istekten kaldırıldı, adres bazlı alınacak
                 'create_an_account' => 'boolean',
                 'password' => 'required_if:create_an_account,1',
                 'ship_to_a_different_address' => 'boolean',
                 'payment_method' => ['required', Rule::in(Gateway::names())],
                 'terms_and_conditions' => 'accepted',
                 'shipping_method' => Cart::allItemsAreVirtual() ? 'nullable' : 'required',
+                'invoice.title' => ['nullable', 'string'],
+                'invoice.tax_number' => ['nullable', 'string'],
+                'invoice.tax_office' => ['nullable', 'string'],
+                'billing.phone' => ['nullable', 'string'],
+                'shipping.phone' => ['nullable', 'string'],
             ],
             $this->billingAddressRules(),
             $this->shippingAddressRules()
@@ -67,8 +72,8 @@ class StoreOrderRequest extends Request
     private function billingAddressRules()
     {
         return [
-            'billing.first_name' => 'required',
-            'billing.last_name' => 'required',
+            'billing.first_name' => 'nullable',
+            'billing.last_name' => 'nullable',
             'billing.address_1' => 'required',
             'billing.city' => 'required',
             'billing.zip' => ['nullable'],

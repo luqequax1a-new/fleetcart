@@ -102,6 +102,13 @@ class Review extends Model
         return $this->belongsTo(User::class, 'reviewer_id');
     }
 
+    public function images()
+    {
+        return $this->hasMany(ReviewImage::class);
+    }
+
+    
+
 
     /**
      * Get table data for the resource

@@ -32,7 +32,11 @@
                                     <span x-text="address.address_2"></span>
                                 </template>
 
-                                <span x-html="`${address.city}, ${address.state_name ?? address.state} ${address.zip}`"></span>
+                                <span
+                                    x-html="address.city
+                                        ? `${address.city}, ${address.state_name ?? address.state}`
+                                        : `${address.state_name ?? address.state}`"
+                                ></span>
                                 <span x-text="address.country_name"></span>
                             </div>
                         </address>
@@ -60,47 +64,6 @@
         <div class="add-new-address-form" x-show="!hasAddress || form.newBillingAddress">
             <div class="row">
                 
-                
-
-                <!-- Invoice block first -->
-                <div class="col-md-9">
-                    <div class="form-group">
-                        <label for="invoice-title">Firma Adı</label>
-
-                        <input
-                            type="text"
-                            id="invoice-title"
-                            class="form-control"
-                            x-model="form.invoice.title"
-                        >
-                    </div>
-                </div>
-
-                <div class="col-md-9">
-                    <div class="form-group">
-                        <label for="invoice-tax-number">Vergi Numarası / TCKN</label>
-
-                        <input
-                            type="text"
-                            id="invoice-tax-number"
-                            class="form-control"
-                            x-model="form.invoice.tax_number"
-                        >
-                    </div>
-                </div>
-
-                <div class="col-md-18">
-                    <div class="form-group">
-                        <label for="invoice-tax-office">Vergi Dairesi</label>
-
-                        <input
-                            type="text"
-                            id="invoice-tax-office"
-                            class="form-control"
-                            x-model="form.invoice.tax_office"
-                        >
-                    </div>
-                </div>
 
                 <!-- Address line -->
                 <div class="col-md-18">
@@ -173,6 +136,7 @@
                                 name="billing[city]"
                                 id="billing-city"
                                 class="form-control arrow-black"
+                                x-model="form.billing.city"
                                 @change="changeBillingCity($event.target.value)"
                             >
                                 <option value="">{{ trans('storefront::checkout.please_select') }}</option>
@@ -234,7 +198,51 @@
                             type="text"
                             id="billing-phone"
                             class="form-control"
-                            x-model="form.customer_phone"
+                            x-model="form.billing.phone"
+                        >
+                        <template x-if="errors.has('billing.phone')">
+                            <span class="error-message" x-text="errors.get('billing.phone')"></span>
+                        </template>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-9">
+                    <div class="form-group">
+                        <label for="invoice-title">Firma Adı</label>
+
+                        <input
+                            type="text"
+                            id="invoice-title"
+                            class="form-control"
+                            x-model="form.invoice.title"
+                        >
+                    </div>
+                </div>
+
+                <div class="col-md-9">
+                    <div class="form-group">
+                        <label for="invoice-tax-number">Vergi Numarası / TCKN</label>
+
+                        <input
+                            type="text"
+                            id="invoice-tax-number"
+                            class="form-control"
+                            x-model="form.invoice.tax_number"
+                        >
+                    </div>
+                </div>
+
+                <div class="col-md-18">
+                    <div class="form-group">
+                        <label for="invoice-tax-office">Vergi Dairesi</label>
+
+                        <input
+                            type="text"
+                            id="invoice-tax-office"
+                            class="form-control"
+                            x-model="form.invoice.tax_office"
                         >
                     </div>
                 </div>
